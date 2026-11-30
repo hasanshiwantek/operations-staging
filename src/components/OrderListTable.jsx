@@ -2321,29 +2321,31 @@ function OrderListTable({
         />
       )}
       <div style={{ padding: "20px" }}>
+        {/* 1536px and up: title, search and buttons on one row.
+            Below that: title, then a full-width search, then the buttons
+            stretched across the full width (wrapping on narrow screens) */}
         <div
+          className="flex items-center gap-3 max-2xl:flex-col max-2xl:items-stretch max-2xl:gap-2"
           style={{
             position: "sticky",
             top: "0px",
             zIndex: 30,
             background: "#fff",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
             marginBottom: "16px",
             padding: "12px 0",
           }}
         >
-          <h2>Dashboard - Order Sheet</h2>
+          <h2 className="whitespace-nowrap 2xl:mr-auto">
+            Dashboard - Order Sheet
+          </h2>
 
-          <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                width: "260px",
-                padding: "0 10px",
+          <div
+            className="2xl:w-[260px]"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "0 10px",
                 height: "38px",
                 border: "1px solid #d1d5db",
                 borderRadius: "6px",
@@ -2407,7 +2409,13 @@ function OrderListTable({
                   </button>
                 )
               )}
-            </div>
+          </div>
+
+          {/* Labels stay on one line; below 1536px the buttons share the
+              full width equally */}
+          <div
+            className="flex flex-wrap items-center justify-end gap-3 max-2xl:gap-2 [&_button]:whitespace-nowrap [&>button]:justify-center max-2xl:[&>button]:flex-1 max-2xl:[&>button]:!px-3 max-2xl:[&>button]:!py-1.5 max-2xl:[&>button]:text-sm"
+          >
             {clearFiltersButton}
             {permissionOfSaveBtn && hasPendingChecks && (
               <button
@@ -2522,7 +2530,7 @@ function OrderListTable({
                   alignItems: "center",
                 }}
               >
-                + Add Order
+                Add Order
               </button>
             )}
           </div>

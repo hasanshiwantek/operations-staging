@@ -413,7 +413,8 @@ const Dashboard = () => {
   return (
     <>
       {/* Filters */}
-      <div className="flex justify-end gap-2 mb-4 w-full">
+      <div className="flex flex-wrap items-center justify-end gap-2 mb-4 w-full [&_button]:whitespace-nowrap">
+
         {/* Global KPI basis: Primary / Net orders */}
         <div className="flex items-center rounded-full border bg-white p-1 shadow-sm mr-auto">
           {[

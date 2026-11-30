@@ -534,11 +534,13 @@ export const withDefaultShippingAccount = (order) =>
     ? order
     : { ...order, "Shipping A/C": DEFAULT_SHIPPING_ACCOUNT };
 
+// Pre-filled values for the Add Order modal ("Charged Date" and "Order Date"
+// are set to today when the modal opens)
 export const defaultOrder = {
   "Order#": "",
   "Charged Date": "",
-  "Lead Source": "",
-  "Procured By": "",
+  "Lead Source": "PPC Direct",
+  "Procured By": "Taha Waqar",
   "Order Date": "",
   "Refund Date": "",
   "Sales Agent": "",
@@ -546,20 +548,20 @@ export const defaultOrder = {
   "Invoice#": "",
   "Invoice Link": "",
 
-  "Order Source": "",
-  "Payment Status": "",
+  "Order Source": "PPC Direct",
+  "Payment Status": "Charged - Stripe",
   Brands: "",
   Category: "",
   "Part#": "",
   Qty: "",
-  Condition: "",
+  Condition: "REF",
   "Shipping A/C": DEFAULT_SHIPPING_ACCOUNT,
   "Bill to address": "",
   "Ship to address": "",
   City: "",
   State: "",
-  Country: "",
-  Carrier: "",
+  Country: "USA",
+  Carrier: "FedEx-Ground",
   Tracking: "",
   "Order Status": "",
   "Reasons (IF any)": "",
