@@ -97,7 +97,13 @@ const OrderDetailModal = ({ order = null, onClose, onSave }) => {
     if (order) {
       setFormData({ ...order });
     } else {
-      setFormData(defaultOrder);
+      // New orders are charged and placed today unless the user changes it
+      const today = formatDate(new Date());
+      setFormData({
+        ...defaultOrder,
+        "Charged Date": today,
+        "Order Date": today,
+      });
     }
   }, [order]);
 

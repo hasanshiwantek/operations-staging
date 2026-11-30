@@ -54,7 +54,7 @@ const NewProformaButton = ({ variant = "button", onGenerated }) => {
             alignItems: "center",
           }}
         >
-          + Create Proforma
+          Create Proforma
         </button>
       ) : variant === "icon" ? (
         <button
