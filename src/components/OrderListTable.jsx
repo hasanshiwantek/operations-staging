@@ -33,7 +33,7 @@ import {
 } from "../store/usersSlice";
 import {
   CHECKBOX_FIELDS,
-  columnsOfSheet,
+  getColumnsOfSheet,
   DOCUMENT_PERMISSIONS,
   FLAT_VALUE_FIELDS,
   flattenOrderValues,
@@ -117,7 +117,7 @@ const formattedNumberLength = (raw, decimals) => {
   );
 };
 
-const estimateColumnWidths = (orders) =>
+const estimateColumnWidths = (orders, hotColumns) =>
   hotColumns.map((column) => {
     if (column.width) return column.width;
     const key = column.data;
@@ -275,7 +275,7 @@ const RIGHT_BORDER_COLUMNS = new Set([
   "Vendor Tax",
 ]);
 
-const hotColumns = columnsOfSheet.map((column) => {
+const toHotColumn = (column) => {
   if (DATE_COLUMNS.includes(column.data)) {
     return {
       ...column,
@@ -294,7 +294,12 @@ const hotColumns = columnsOfSheet.map((column) => {
     };
   }
   return column;
-});
+};
+// Built once per role; the component picks one from the signed-in user
+const ALL_HOT_COLUMNS = getColumnsOfSheet(false).map(toHotColumn);
+const FINANCE_HOT_COLUMNS = getColumnsOfSheet(true).map(toHotColumn);
+// The grid's own columns, so helpers outside the component match what it shows
+const gridColumns = (hot) => hot.getSettings().columns || [];
 
 // ========== Excel-style Find (Ctrl+F) ==========
 // Match against the text the cell shows: money objects → their value, ISO dates → MM/DD/YYYY
@@ -318,7 +323,8 @@ const cellMatchesQuery = (value, query, { matchCase, wholeCell }) => {
 const getMenuColumn = (hot) => hot.getSelectedRangeLast()?.highlight?.col ?? -1;
 
 const getSortLabels = (hot) => {
-  const type = hotColumns[hot.toPhysicalColumn(getMenuColumn(hot))]?.type;
+  const type = gridColumns(hot)[hot.toPhysicalColumn(getMenuColumn(hot))]
+    ?.type;
   if (type === "numeric")
     return ["Sort Smallest to Largest", "Sort Largest to Smallest"];
   if (type === "intl-date")
@@ -348,7 +354,8 @@ const columnHasFilter = (hot, visualColumn) => {
 // Handsontable has no such conditions, so each one is turned into a plain
 // numeric condition (gte / gt / lt) on a threshold worked out from the column.
 const isNumericMenuColumn = (hot) =>
-  hotColumns[hot.toPhysicalColumn(getMenuColumn(hot))]?.type === "numeric";
+  gridColumns(hot)[hot.toPhysicalColumn(getMenuColumn(hot))]?.type ===
+  "numeric";
 
 const getColumnNumbers = (hot, visualColumn) =>
   hot
@@ -503,6 +510,11 @@ function OrderListTable({
   const searchDebounceRef = useRef(null);
   const { storeId, user: authUser } = useSelector((state) => state.auth);
   const { user } = useSelector((state) => state?.auth);
+  // Columns follow the signed-in user, so logging in as Finance after
+  // another account hides Finance's columns without a reload
+  const isFinanceUser = user?.role_id === 3;
+  const columnsOfSheet = getColumnsOfSheet(isFinanceUser);
+  const hotColumns = isFinanceUser ? FINANCE_HOT_COLUMNS : ALL_HOT_COLUMNS;
   const { userPermissions } = useSelector((state) => state?.permissions);
   const permissions = userPermissions || [];
   const { orderTypesMap } = useSelector((state) => state.orderTypes);
@@ -949,6 +961,7 @@ function OrderListTable({
     findWholeCell,
     tableData,
     gridVersion,
+    hotColumns,
   ]);
 
   const openFind = useCallback(() => {
@@ -1166,7 +1179,7 @@ function OrderListTable({
               return "Clear All Filters";
             }
             const title =
-              hotColumns[this.toPhysicalColumn(column)]?.title || "";
+              gridColumns(this)[this.toPhysicalColumn(column)]?.title || "";
             return `Clear Filter From "${title}"`;
           },
           disabled() {
@@ -1357,7 +1370,7 @@ function OrderListTable({
     ) {
       TH.classList.add("htCostRelated");
     }
-  }, []);
+  }, [columnsOfSheet]);
   const updateSelectionSummary = useCallback(() => {
     if (isRightClickRef.current) return;
 
@@ -1666,8 +1679,9 @@ function OrderListTable({
       return cellProperties;
     },
     // Reads the orders through a ref so it stays stable: a new `cells` would
-    // make the grid re-apply all its settings (see MemoHotTable)
-    [],
+    // make the grid re-apply all its settings (see MemoHotTable). Changes
+    // only when the signed-in user's columns do.
+    [columnsOfSheet],
   );
 
   const nestedHeaders = useMemo(() => {
@@ -1747,7 +1761,7 @@ function OrderListTable({
     // summary with the same numbers, and new headers make the grid re-apply
     // all its settings (see MemoHotTable)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(summary)]);
+  }, [JSON.stringify(summary), columnsOfSheet]);
   useEffect(() => {
     const styleId = "dynamic-row-colors";
     let styleTag = document.getElementById(styleId);
@@ -1830,7 +1844,7 @@ function OrderListTable({
   // come out the same (e.g. after a saved edit), so the grid isn't reconfigured.
   const colWidthsRef = useRef(null);
   const colWidths = useMemo(() => {
-    const next = estimateColumnWidths(Orders || []);
+    const next = estimateColumnWidths(Orders || [], hotColumns);
     const prev = colWidthsRef.current;
     if (
       prev &&
@@ -1840,7 +1854,7 @@ function OrderListTable({
       return prev;
     colWidthsRef.current = next;
     return next;
-  }, [Orders]);
+  }, [Orders, hotColumns]);
 
   const handleAfterRenderer = useCallback(
     (td, row, col) => {
@@ -1865,7 +1879,7 @@ function OrderListTable({
           String(order?.["Order#"]) === focusHighlightRef.current,
       );
     },
-    [getOrderAtRow],
+    [getOrderAtRow, columnsOfSheet],
   );
 
   const handleBeforeCellMouseDown = useCallback((event) => {

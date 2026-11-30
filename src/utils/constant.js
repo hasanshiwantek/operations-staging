@@ -89,7 +89,7 @@ const FINANCE_HIDDEN_FIELDS = new Set([
   "Phone",
   "Customer PO#",
   "Vendor",
-  "Vendor order#",
+  // "Vendor order#" is shown to Finance (requested by Shehroz Ahmed)
   "Vendor Part#",
 ]);
 export const CHECKBOX_FIELDS = [
@@ -523,9 +523,13 @@ export const allColumnsOfSheet = [
   { data: "Entry Reason", title: "Entry Reason" },
   { data: "Comment", title: "Comment" },
 ];
-export const columnsOfSheet = getIsFinance()
-  ? allColumnsOfSheet.filter((col) => !FINANCE_HIDDEN_FIELDS.has(col.data))
-  : allColumnsOfSheet;
+const financeColumnsOfSheet = allColumnsOfSheet.filter(
+  (col) => !FINANCE_HIDDEN_FIELDS.has(col.data),
+);
+// Picked per render from the signed-in user's role, so switching accounts
+// without a page reload shows the right columns
+export const getColumnsOfSheet = (isFinance) =>
+  isFinance ? financeColumnsOfSheet : allColumnsOfSheet;
 
 export const DEFAULT_SHIPPING_ACCOUNT = "Our Account";
 // New orders get the default Shipping A/C when none is set
