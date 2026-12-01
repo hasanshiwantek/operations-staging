@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  VITE_API_BASE_URL: https://portal-backend.wexldigital.com/api
+  VITE_PUSHER_APP_KEY: 5848cf5279940c1a13ea
+  VITE_PUSHER_APP_CLUSTER: us3
+  VITE_PUSHER_AUTH_ENDPOINT: https://portal-backend.wexldigital.com/api/broadcasting/auth
+
+jobs:
+  build:
+    name: Production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check lockfile
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "::error file=package.json,title=package-lock.json is missing::npm ci cannot install without a committed package-lock.json. Restore it (git checkout <last good commit> -- package-lock.json) and commit it."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        id: install
+        run: |
+          set -o pipefail
+          npm ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/install.log"
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Explain failure
+        if: failure() && (steps.install.outcome == 'failure' || steps.build.outcome == 'failure')
+        env:
+          STEP: ${{ steps.install.outcome == 'failure' && 'install' || 'build' }}
+        run: |
+          clean=$(perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' "$RUNNER_TEMP/$STEP.log" 2>/dev/null || true)
+          reason=""
+          for p in 'error during build' 'Could not resolve' 'RollupError' 'SyntaxError' 'npm error' 'ERR!' 'Error:'; do
+            reason=$(printf '%s\n' "$clean" | grep -m1 -B1 -A1 -E "$p" | tr '\n' ' ' | tr -s ' ' | cut -c1-500 || true)
+            [ -z "$reason" ] || break
+          done
+          { echo "### ${STEP} failed"; echo '```'; printf '%s\n' "$clean" | tail -n 40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          reason=${reason//%/%25}
+          echo "::error title=${STEP} failed::${reason:-see the ${STEP} step log}"
